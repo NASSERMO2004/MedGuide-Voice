@@ -1,59 +1,50 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useEffect } from "react";
 
-function CameraView({ onCapture }) {
+export default function CameraView({ onCapture }) {
   const videoRef = useRef(null);
-  const canvasRef = useRef(null);
-  const [streaming, setStreaming] = useState(false);
 
   useEffect(() => {
-    const startCamera = async () => {
+    async function initCamera() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          setStreaming(true);
         }
       } catch (err) {
-        console.error("Camera access error:", err);
+        console.error("Error accessing camera:", err);
       }
-    };
-    startCamera();
+    }
 
-    return () => {
-      if (videoRef.current && videoRef.current.srcObject) {
-        videoRef.current.srcObject.getTracks().forEach(track => track.stop());
-      }
-    };
+    initCamera();
   }, []);
 
-  const capturePhoto = () => {
-    if (!videoRef.current || !canvasRef.current) return;
-
-    const canvas = canvasRef.current;
+  const captureFrame = () => {
+    const canvas = document.createElement("canvas");
     const video = videoRef.current;
+    if (!video) return;
+
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    canvas.getContext("2d").drawImage(video, 0, 0);
+
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     canvas.toBlob((blob) => {
-      if (onCapture) onCapture(blob);
+      if (blob && onCapture) {
+        onCapture(blob); // send blob to Analyzer
+      }
     }, "image/jpeg");
   };
 
   return (
-    <div className="flex flex-col items-center">
-      <video ref={videoRef} autoPlay playsInline className="w-full rounded-lg shadow mb-3" />
-      <canvas ref={canvasRef} className="hidden" />
-      {streaming && (
-        <button
-          onClick={capturePhoto}
-          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-        >
-          Capture
-        </button>
-      )}
+    <div className="p-4 border rounded-lg shadow">
+      <video ref={videoRef} autoPlay playsInline className="w-full rounded" />
+      <button
+        onClick={captureFrame}
+        className="mt-4 bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600"
+      >
+        Capture & Analyze
+      </button>
     </div>
   );
 }
-
-export default CameraView;

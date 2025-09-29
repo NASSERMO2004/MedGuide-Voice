@@ -16,13 +16,18 @@ function Analyzer() {
         body: formData,
       });
 
+      if (!response.ok) {
+        throw new Error("API request failed");
+      }
+
       const data = await response.json();
       setResult(data.message || "No result");
     } catch (err) {
-      console.error(err);
+      console.error("Error analyzing image:", err);
       setResult("Error analyzing image");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
